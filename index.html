@@ -1,0 +1,124 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My day tracker</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#090d14">
+<script src="https://accounts.google.com/gsi/client" async></script>
+<meta name="claude:search" content="A dark personal tracker for habits, tasks, timetable and goals, with YouTube stats, wellbeing and overview tabs. Everything starts blank and is added and edited in the app.">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#090d14;--card:#121b23;--tile:#1c242d;--line:#2a353f;--teal:#62d2c8;--vio:#9b7bef;--ink:#eef6f6;--dim:#97a8b2;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 Figtree,system-ui,sans-serif}
+main{max-width:560px;margin:auto;padding:22px 16px 130px}h1{font-size:30px;letter-spacing:-.02em;margin:4px 4px 20px}
+button,input{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;padding:0}
+.card{background:var(--card);border-radius:28px;padding:14px;margin-bottom:14px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr)}.seg{padding:6px}.seg button{padding:8px;border-radius:22px;font-weight:700}.seg small{display:block;font-weight:400;color:var(--dim)}.seg .on{background:var(--ink);color:var(--bg)}.seg .on small{color:#455}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{display:flex;align-items:center;gap:8px;background:var(--tile);border:1px solid var(--line);border-radius:22px;padding:12px;min-height:66px;min-width:0}
+.tile.done{background:#19322f;border-color:#2f625e}
+.tick{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid #506a73;color:var(--bg);font-weight:700}.done .tick{background:var(--teal);border-color:var(--teal)}
+.grow{flex:1;min-width:0;text-align:left;overflow-wrap:anywhere}.dim{color:var(--dim);font-size:14px}.more{color:var(--dim);padding:6px}
+.row{display:flex;gap:12px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--line)}.row:last-of-type{border:0}
+.time{color:var(--vio);font-weight:700;width:52px}
+.add{color:var(--teal);font-weight:700;padding:14px 4px 4px}
+.bar{height:8px;background:var(--line);border-radius:9px;margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--teal)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stats div{background:var(--card);border-radius:22px;padding:14px}.stats b{display:block;font-size:26px}
+.week{display:flex;gap:4px;margin-top:6px}.week i{flex:1;height:14px;border-radius:5px;background:var(--line)}.week i.y{background:var(--teal)}
+nav{position:fixed;bottom:0;left:0;right:0;padding:0 6px calc(8px + env(safe-area-inset-bottom,0px))}
+nav div{max-width:560px;margin:auto;display:grid;grid-template-columns:repeat(6,1fr);align-items:center;background:#151c27;border:1px solid var(--line);border-radius:34px;padding:8px 4px}
+nav button{font-size:11px;color:var(--dim);font-weight:600}nav span{display:block;font-size:19px}nav .on{color:var(--teal)}
+nav .plus{width:46px;height:46px;border-radius:50%;background:var(--vio);color:#fff;font-size:26px;margin:auto}
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:28px;width:min(92vw,420px);padding:18px}dialog::backdrop{background:#000a}
+label{display:block;margin-bottom:10px;color:var(--dim)}input{display:block;width:100%;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:11px;margin-top:4px;color:var(--ink)}
+.act{display:flex;gap:16px;justify-content:flex-end;align-items:center}.save{background:var(--teal);color:var(--bg);font-weight:700;border-radius:14px;padding:10px 22px}.del{color:#ff8b8b;margin-right:auto}
+article img{display:block;width:100%;border-radius:16px}article h3{margin:12px 0 4px;font-size:20px;line-height:1.25}article .stats{margin-top:12px}.stats b{overflow-wrap:anywhere}
+#msg{color:var(--dim);text-align:center;font-size:14px}
+.card{border-radius:24px;padding:18px;margin-bottom:18px}.seg{padding:6px;gap:4px}.seg button{padding:12px 4px;border-radius:18px}
+.grid{grid-template-columns:1fr;gap:12px}.tile{min-height:76px;padding:16px;gap:14px;border:0;border-radius:18px}.tick{width:36px;height:36px}
+.row{padding:16px 2px}.time{width:60px}.more{min-width:44px;min-height:44px}.dim{font-size:15px}
+.add{display:block;width:100%;margin-top:12px;padding:14px;border-radius:16px;background:#62d2c81a}
+.stats div{background:var(--tile)}input,.save{min-height:52px}
+nav div{padding:12px 4px;border-radius:28px}nav button{font-size:12px;min-height:46px}nav span{font-size:22px}nav .plus{width:52px;height:52px}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+</style></head><body>
+<main><div id="view">Loading your tracker…</div><p id="msg" role="status"></p></main>
+<nav><div id="nav"></div></nav>
+<dialog id="dlg"></dialog>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const day=(n=0)=>{const d=new Date();d.setDate(d.getDate()-n);return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const T={habit:['habit',[['name','Habit']]],task:['task',[['name','Task']]],
+time:['time block',[['start','Starts','time'],['end','Ends','time'],['name','Activity'],['note','Note (optional)']]],
+goal:['goal',[['name','Goal'],['pct','Progress (0–100%)','number']]],
+artist:['project',[['name','Song or project'],['note','Stage or next step']]],
+well:['check-in',[['date','Date','date'],['mood','Mood (1–10)','number'],['sleep','Hours slept','number'],['kcal','Calories (optional)','number']]],
+yt:['channel update',[['date','Date','date'],['subs','Subscribers','number'],['views','Views (last 28 days)','number'],['hours','Watch hours (last 28 days)','number']]]};
+const blank=()=>({habit:[],task:[],time:[],goal:[],artist:[],well:[],yt:[],done:{}});
+let S=blank(),tab='today',sub='habit',ref=null,ready=false;
+const done=(id,d=day())=>(S.done[d]||[]).includes(id);
+const byDate=k=>[...S[k]].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+const more=(k,x)=>`<button class="more" data-edit="${k}:${x.id}" aria-label="Edit">•••</button>`;
+const adder=k=>`<button class="add" data-add="${k}">Add ${T[k][0]}</button>`;
+const empty=(k,t)=>S[k].length?'':`<p class="dim">${t}</p>`;
+const tile=(k,x,on)=>`<div class="tile ${on?'done':''}"><button class="tick" data-tick="${k}:${x.id}" aria-pressed="${!!on}" aria-label="Done: ${esc(x.name)}">${on?'✓':''}</button><span class="grow">${esc(x.name)}</span>${more(k,x)}</div>`;
+const goal=g=>{const p=Math.max(0,Math.min(100,+g.pct||0));return `<div class="row"><div class="grow">${esc(g.name)} <span class="dim">${p}%</span><div class="bar"><i style="width:${p}%"></i></div></div>${more('goal',g)}</div>`};
+const list=(k,rows,t)=>`<div class="card">${empty(k,t)}${rows}${adder(k)}</div>`;
+let Y=null,token='',yerr='',busy=false;const said={};
+const num=v=>v==null?'–':(+v).toLocaleString();
+const cid=()=>localStorage.getItem('clientId')||'';
+async function api(url,params){const r=await fetch(url+'?'+new URLSearchParams(params),{headers:{Authorization:'Bearer '+token}});const j=await r.json();if(!r.ok){if(r.status==401)token='';throw new Error(j.error?.message||r.status)}return j}
+const D='https://www.googleapis.com/youtube/v3/';
+function signIn(){if(!window.google){yerr='Google sign-in hasn’t loaded. Check your connection and try again.';return draw()}
+ google.accounts.oauth2.initTokenClient({client_id:cid(),scope:'https://www.googleapis.com/auth/youtube.force-ssl https://www.googleapis.com/auth/yt-analytics.readonly',callback:t=>{if(t.access_token){token=t.access_token;loadYT()}else{yerr='Sign-in didn’t finish.';draw()}}}).requestAccessToken()}
+async function loadYT(){if(busy||!token)return;busy=true;yerr='';draw();
+ try{const c=(await api(D+'channels',{part:'snippet,statistics,contentDetails',mine:true})).items?.[0];if(!c)throw new Error('That Google account has no YouTube channel.');
+  const items=(await api(D+'playlistItems',{part:'contentDetails',playlistId:c.contentDetails.relatedPlaylists.uploads,maxResults:50})).items||[];
+  const vids=items.length?(await api(D+'videos',{part:'snippet,statistics,contentDetails',id:items.map(i=>i.contentDetails.videoId).join()})).items:[];
+  const gain={};try{const r=await api('https://youtubeanalytics.googleapis.com/v2/reports',{ids:'channel==MINE',startDate:'2005-02-14',endDate:day(),metrics:'views,subscribersGained,estimatedMinutesWatched',dimensions:'video',sort:'-views',maxResults:200});for(const x of r.rows||[])gain[x[0]]=x}catch(e){yerr='Follows and watch time didn’t load: '+e.message}
+  Y={c,vids,gain}}catch(e){yerr=e.message}
+ busy=false;draw()}
+async function loadComments(id){try{said[id]=(await api(D+'commentThreads',{part:'snippet',videoId:id,maxResults:30,textFormat:'plainText'})).items}catch(e){said[id]=e.message}draw()}
+const stats=a=>'<div class="stats">'+a.map(([l,v])=>`<div>${l}<b>${num(v)}</b></div>`).join('')+'</div>';
+function live(){if(!cid())return '<div class="card"><label>Google client ID<input id="cid" placeholder="…apps.googleusercontent.com"></label><button class="add" data-setid>Save client ID</button></div>';
+ const c=Y?.c;return `<div class="card">${c?`<h2>${esc(c.snippet.title)}</h2>`+stats([['Subscribers',c.statistics.subscriberCount],['Total views',c.statistics.viewCount],['Videos',c.statistics.videoCount]]):''}<button class="add" ${token?'data-refresh':'data-signin'}>${busy?'Loading…':token?'Refresh':'Sign in with Google'}</button><p class="dim">${esc(yerr)}</p><button class="more" data-resetid>Change client ID</button></div>`}
+function videos(){return (Y?.vids||[]).map(v=>{const g=Y.gain[v.id],t=v.snippet.thumbnails,m=said[v.id];
+ return `<article class="card"><img src="${esc((t.medium||t.default).url)}" alt=""><h3>${esc(v.snippet.title)}</h3><div class="dim">${esc(v.snippet.publishedAt.slice(0,10))}</div>${stats([['Views',v.statistics.viewCount],['Likes',v.statistics.likeCount],['Comments',v.statistics.commentCount],['Follows gained',g?.[2]],['Minutes watched',g?.[3]]])}${Array.isArray(m)?m.map(x=>{const c=x.snippet.topLevelComment.snippet;return `<div class="row"><div class="grow"><b>${esc(c.authorDisplayName)}</b> <span class="dim">♥ ${num(c.likeCount)}</span><div>${esc(c.textDisplay)}</div></div></div>`}).join('')||'<p class="dim">No comments yet.</p>':`<p class="dim">${esc(m)}</p><button class="add" data-com="${esc(v.id)}">Show comments</button>`}</article>`}).join('')}
+const V={
+today(){const n=S.habit.filter(h=>done(h.id)).length,left=S.task.filter(t=>!t.done).length;
+ const seg=[['habit','Habits',n+' of '+S.habit.length],['task','Tasks',left+' left'],['time','Timetable',S.time.length+' blocks']];
+ let body;
+ if(sub=='time')body=list('time',[...S.time].sort((a,b)=>String(a.start).localeCompare(b.start)).map(x=>`<div class="row"><div class="time">${esc(x.start)}<div class="dim">${esc(x.end)}</div></div><div class="grow"><b>${esc(x.name)}</b><div class="dim">${esc(x.note)}</div></div>${more('time',x)}</div>`).join(''),'Add the blocks of your ideal day.');
+ else body=list(sub,`<div class="grid">${S[sub].map(x=>tile(sub,x,sub=='habit'?done(x.id):x.done)).join('')}</div>`,sub=='habit'?'Add your first habit.':'Nothing to do yet. Add a task.');
+ return `<h1>${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</h1><div class="card seg">${seg.map(([k,l,s])=>`<button data-sub="${k}" class="${sub==k?'on':''}">${l}<small>${s}</small></button>`).join('')}</div>${body}`},
+artist(){return '<h1>Artist</h1>'+list('artist',S.artist.map(x=>`<div class="row"><div class="grow">${esc(x.name)}<div class="dim">${esc(x.note)}</div></div>${more('artist',x)}</div>`).join(''),'Track your songs and projects here.')},
+yt(){const r=byDate('yt'),[a,b]=r;
+ const stat=(k,l)=>{const d=b?a[k]-b[k]:0;return `<div>${l}<b>${(+a[k]||0).toLocaleString()}</b><span class="dim">${b?(d>=0?'+':'')+d.toLocaleString()+' since last update':''}</span></div>`};
+ return '<h1>YouTube</h1>'+live()+videos()+'<h2>Your manual log</h2>'+(a?`<div class="stats card">${stat('subs','Subscribers')}${stat('views','Views')}${stat('hours','Watch hours')}</div>`:'')+list('yt',r.map(x=>`<div class="row"><div class="grow">${esc(x.date)}<div class="dim">${esc(x.subs||0)} subscribers, ${esc(x.views||0)} views</div></div>${more('yt',x)}</div>`).join(''),'Copy your numbers from YouTube Studio to start tracking growth.')},
+well(){return '<h1>Wellbeing</h1>'+list('well',byDate('well').map(x=>`<div class="row"><div class="grow">${esc(x.date)}<div class="dim">Mood ${esc(x.mood||'–')}/10, sleep ${esc(x.sleep||'–')} h${x.kcal?', '+esc(x.kcal)+' kcal':''}</div></div>${more('well',x)}</div>`).join(''),'Log how you’re doing each day.')},
+goal(){return '<h1>Goals</h1>'+list('goal',S.goal.map(goal).join(''),'What are you working towards?')},
+over(){const w=[6,5,4,3,2,1,0];
+ return `<h1>Overview</h1><div class="card"><b>Habits, last 7 days</b>${S.habit.map(h=>`<div class="row"><div class="grow">${esc(h.name)} <span class="dim">${w.filter(i=>done(h.id,day(i))).length}/7</span><div class="week">${w.map(i=>`<i class="${done(h.id,day(i))?'y':''}" title="${day(i)}"></i>`).join('')}</div></div></div>`).join('')||'<p class="dim">Add habits on the Today tab.</p>'}</div><div class="card"><b>Goals</b>${S.goal.map(goal).join('')||'<p class="dim">Add goals on the Goals tab.</p>'}</div>`}};
+const NAV=[['today','☑','Today'],['yt','▶','YouTube'],['+'],['well','♡','Wellbeing'],['goal','⚑','Goals'],['over','▥','Overview']];
+function draw(){if(!ready)return;$('#view').innerHTML=V[tab]();$('#nav').innerHTML=NAV.map(([k,i,l])=>k=='+'?'<button class="plus" data-plus aria-label="Add">+</button>':`<button data-tab="${k}" class="${tab==k?'on':''}"><span>${i}</span>${l}</button>`).join('')}
+let queue=Promise.resolve();
+function save(){draw();const copy=JSON.stringify(S);
+ queue=queue.then(async()=>{if(ref)await ref.set(JSON.parse(copy));else localStorage.setItem('tracker',copy);$('#msg').textContent=''}).catch(()=>{$('#msg').textContent='That change didn’t save. Check your connection and try another change.'})}
+function edit(k,id){const x=S[k].find(i=>i.id==id)||{date:day()},d=$('#dlg');
+ d.innerHTML=`<form method="dialog"><h1>${id?'Edit':'Add'} ${T[k][0]}</h1>${T[k][1].map(([n,l,t='text'],i)=>`<label>${l}<input name="${n}" type="${t}" step="any" value="${esc(x[n])}" ${i==0?'required':''}></label>`).join('')}<div class="act">${id?'<button type="button" class="del">Delete</button>':''}<button type="button" class="no">Cancel</button><button class="save">Save</button></div></form>`;
+ const f=d.querySelector('form');
+ f.onsubmit=e=>{e.preventDefault();const v=Object.fromEntries(new FormData(f));if(id)Object.assign(x,v);else S[k].push({...v,id:Date.now().toString(36)});d.close();save()};
+ d.querySelector('.no').onclick=()=>d.close();
+ const del=d.querySelector('.del');if(del)del.onclick=()=>{if(del.dataset.sure){S[k]=S[k].filter(i=>i.id!=id);d.close();save()}else{del.dataset.sure=1;del.textContent='Tap again to delete'}};
+ d.showModal()}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!ready)return;const a=b.dataset;
+ if('refresh'in a)loadYT();else if('signin'in a)signIn();else if('setid'in a){const v=$('#cid').value.trim();if(v){localStorage.setItem('clientId',v);draw()}}else if('resetid'in a){localStorage.removeItem('clientId');token='';Y=null;draw()}else if(a.com)loadComments(a.com);else if(a.tab){tab=a.tab;draw();}else if(a.sub){sub=a.sub;draw()}else if(a.add)edit(a.add);
+ else if(a.edit)edit(...a.edit.split(':'));
+ else if('plus'in a)edit(tab=='today'?sub:tab=='over'?'habit':tab);
+ else if(a.tick){const[k,id]=a.tick.split(':');if(k=='task'){const t=S.task.find(i=>i.id==id);t.done=!t.done}else{const l=S.done[day()]||[];S.done[day()]=l.includes(id)?l.filter(i=>i!=id):[...l,id]}save()}});
+(async()=>{try{
+ const db=await window.claude?.use('db'),user=await window.claude?.use('user');
+ if(db&&user){ref=db.doc('data/users/'+await user.id()+'/tracker');const s=await ref.get();if(s.exists)S={...blank(),...JSON.parse(JSON.stringify(s.data()))}}
+ else S={...blank(),...JSON.parse(localStorage.getItem('tracker')||'{}')};
+ ready=true;draw();if(!ref)$('#msg').textContent='Saving on this device only.';
+}catch(e){$('#view').textContent='Couldn’t load your saved data. Close the app and open it again.'}})();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('#dlg').open)draw()});
+</script><script>navigator.serviceWorker?.register('sw.js')</script></body></html>
